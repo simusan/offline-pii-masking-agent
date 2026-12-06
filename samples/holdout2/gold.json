@@ -1,0 +1,96 @@
+{
+  "21_내용증명.pdf": {
+    "kind": "text",
+    "mask": [
+      {
+        "type": "name",
+        "text": "진우람"
+      },
+      {
+        "type": "name",
+        "text": "구슬아"
+      },
+      {
+        "type": "name",
+        "text": "육성재"
+      },
+      {
+        "type": "address",
+        "text": "인천광역시 갯벌구 노을로 45"
+      },
+      {
+        "type": "address",
+        "text": "광주광역시 빛고을구 무등로 9-1, 3층"
+      },
+      {
+        "type": "phone",
+        "text": "010-0000-5150"
+      },
+      {
+        "type": "email",
+        "text": "sales@example.com"
+      }
+    ],
+    "keep": [
+      "하람물산",
+      "물품공급계약",
+      "당사"
+    ]
+  },
+  "22_문자메시지_사진.png": {
+    "kind": "image",
+    "mask": [
+      {
+        "type": "name",
+        "text": "엽지유"
+      },
+      {
+        "type": "phone",
+        "text": "010-0000-9020"
+      },
+      {
+        "type": "name",
+        "text": "엽순자"
+      },
+      {
+        "type": "account",
+        "text": "0000-000-000000"
+      }
+    ],
+    "keep": [
+      "보증금",
+      "반환"
+    ]
+  },
+  "23_판결문.pdf": {
+    "kind": "text",
+    "mask": [
+      {
+        "type": "name",
+        "text": "표하윤"
+      },
+      {
+        "type": "rrn",
+        "text": "910225-2000006"
+      },
+      {
+        "type": "name",
+        "text": "탁민준"
+      },
+      {
+        "type": "name",
+        "text": "맹도겸"
+      },
+      {
+        "type": "name",
+        "text": "위승현"
+      }
+    ],
+    "keep": [
+      "한결건설",
+      "현장소장",
+      "임차인",
+      "누수"
+    ]
+  }
+}
