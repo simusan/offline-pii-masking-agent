@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.2.0
+pyflakes
+huggingface_hub==2.6.0   # scripts/download_model.py (모델 처음 받을 때만 인터넷 사용)
+pyinstaller

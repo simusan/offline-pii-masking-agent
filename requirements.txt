@@ -1,0 +1,6 @@
+# 실행에 필요한 것
+pymupdf==2.2
+pytesseract==0.3.13
+pillow==13.0.0
+# Qwen 로컬 실행 (CPU용 미리 빌드된 바퀴: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu)
+llama-cpp-python==0.3.38
