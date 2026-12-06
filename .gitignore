@@ -1,0 +1,18 @@
+# 모델 파일은 크므로 저장소에 넣지 않음 (scripts/download_model.py로 받음)
+models/
+*.gguf
+# 확인 목록·결과에는 사건 글자가 들어갈 수 있음
+review*.json
+out/
+*_가림.pdf
+# 비밀값
+.env
+*.key
+# 파이썬·빌드
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.egg-info/
