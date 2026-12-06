@@ -53,10 +53,11 @@
 - [x] **다시 읽기 점검** — 새는 곳이 있으면 그 파일을 지우고 막음 (시험으로 확인: `test_export_blocks_when_something_leaks`)
 - [x] **사용 기록** — 체크를 푼 수·더한 수·가린 곳 수만 `~/.offline_masker/usage.jsonl`에 남김 (문서 글자·이름·파일 이름 없음)
 - [x] **명령줄** — `scan` / `export` / `run` / `serve`
-- [x] **시험 10개** 통과, 가상 문서 평가 스크립트
+- [x] **시험 11개** 통과 (Linux, 그리고 GitHub Actions의 Windows + Tesseract 한국어), 가상 문서 평가 스크립트
+- [x] **Windows exe 빌드** — Actions에서 PyInstaller로 설치형 폴더(약 103MB)를 만들고 `offline-masker.exe --help`가 켜지는 것까지 확인, 결과는 Actions 내려받기(artifact)
 
 ### 아직 안 되는 것
-- [ ] **Windows exe를 실제 Windows에서 돌려 보지 않음** — `masker.spec`과 GitHub Actions(`build-windows.yml`)는 만들었지만, 결과 exe를 법인 PC에서 확인하지 않음
+- [ ] **exe의 확인 화면·Qwen 판단은 Windows에서 돌려 보지 않음** — Actions는 `--help`까지만 확인. 모델(2.5GB)을 넣은 exe를 법인 PC에서 끝까지 돌려 봐야 함
 - [ ] **Tesseract를 exe에 넣지 않음** — 지금은 PC에 Tesseract(한국어 포함)를 따로 설치하거나 exe 옆 `tesseract/` 폴더에 넣어야 함
 - [ ] **속도** — 2코어 시험 환경에서 Qwen 판단 포함 쪽당 약 5~20초(애매한 후보 수에 따라 다름). 목표(500쪽 10분 = 쪽당 1.2초)에 못 미침. 법인 PC(4~8코어)에서 재 봐야 함
 - [ ] **실제 문서로 검증 안 함** — 아래 정확도는 모두 지어낸 문서 기준. 실제 사건 문서로 건수만 세는 현장 점검이 필요
