@@ -90,9 +90,13 @@ class AllNames(Judge):
 
 
 def test_pipeline_masks_and_verifies(tmp_path):
-    sess = scan([str(DEV)], judge=AllNames(), progress=lambda *a: None)
+    # Tesseract가 없는 PC(예: Windows 시험 서버)에서는 스캔 문서를 빼고 글자 PDF만 본다
+    has_ocr = Ocr().available
+    paths = [str(DEV)] if has_ocr else [str(p) for p in sorted(DEV.glob("*.pdf")) if "스캔" not in p.name]
+    sess = scan(paths, judge=AllNames(), progress=lambda *a: None)
     texts = {it.text for it in sess.items if it.checked}
-    for must in ("이영길", "마현주", "임하늘", "고은별", "한도윤", "염", "010-0000-3579"):
+    musts = ["이영길", "마현주", "고은별", "한도윤", "염", "010-0000-3579"] + (["임하늘"] if has_ocr else [])
+    for must in musts:
         assert must in texts
     assert not any(t in texts for t in ("승철인테리어", "권리분석", "전차인"))
     rep = export(sess, tmp_path / "out")
@@ -123,3 +127,13 @@ def test_scanned_page_is_read_and_masked(tmp_path):
     assert {"임하늘", "마현주"} <= texts
     rep = export(sess, tmp_path / "out")
     assert not rep["blocked"], rep
+
+
+def test_scan_without_ocr_blocks_export(tmp_path, monkeypatch):
+    """글자 인식을 못 한 스캔 쪽이 있으면 내보내기를 막는다."""
+    import masker.reader as reader
+    monkeypatch.setattr(reader.Ocr, "available", property(lambda self: False))
+    sess = scan([str(DEV / "02_임대차계약서_스캔.pdf")], judge=AllNames(), progress=lambda *a: None)
+    assert sess.pages[0].source == "needs_ocr"
+    rep = export(sess, tmp_path / "out")
+    assert rep["blocked"] and "글자 인식" in rep["reason"]
