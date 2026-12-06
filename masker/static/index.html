@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 마스킹 에이전트</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --mute:#6b7280; --line:#e5e7eb; --acc:#2f5bd3; --warn:#b45309; --bad:#b91c1c; --ok:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:17px; margin:0; }
+  .chip { font-size:12px; padding:3px 8px; border-radius:99px; background:#eef2ff; color:var(--acc); }
+  .chip.off { background:#ecfdf5; color:var(--ok); }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .drop { border:2px dashed #cbd5e1; border-radius:10px; padding:26px; text-align:center; color:var(--mute); cursor:pointer; }
+  .drop.over { border-color:var(--acc); background:#eef2ff; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  input[type=text] { flex:1; min-width:260px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { white-space:nowrap; font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.danger { color:var(--bad); border-color:#fecaca; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .log { font-size:12px; color:var(--mute); white-space:pre-line; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--mute); font-weight:normal; }
+  td.ctx { color:var(--mute); font-size:12px; max-width:380px; }
+  td.ctx b { color:var(--ink); background:#fef3c7; font-weight:normal; }
+  .disp { font-family: Consolas, monospace; }
+  .why { font-size:12px; color:var(--mute); }
+  .group-title { margin:14px 0 4px; font-size:13px; font-weight:bold; }
+  .group-title span { font-weight:normal; color:var(--mute); }
+  .roster { display:flex; flex-wrap:wrap; gap:8px; }
+  .roster label { border:1px solid var(--line); border-radius:8px; padding:6px 10px; display:flex; gap:6px; align-items:center; }
+  .roster .role { color:var(--mute); font-size:12px; }
+  .warn { color:var(--warn); font-size:13px; margin:4px 0; }
+  .bad { color:var(--bad); }
+  .ok { color:var(--ok); }
+  .hidden { display:none; }
+  .small { font-size:12px; color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>개인정보 마스킹 에이전트</h1>
+  <span class="chip off">인터넷 연결 없이 이 PC에서만 처리</span>
+  <span class="small">v__VERSION__</span>
+</header>
+<main>
+  <section id="s1">
+    <h2>1. 문서 넣기</h2>
+    <div id="drop" class="drop">PDF·사진 파일을 여기에 끌어다 놓거나 눌러서 고르세요<br><span class="small">글자 PDF · 스캔 PDF · 사진(jpg/png)</span></div>
+    <input id="file" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp" class="hidden">
+    <div class="row"><input id="path" type="text" placeholder="또는 폴더 경로 (예: C:\사건\2026가합0000)"><button id="scanBtn" class="primary" disabled>찾기</button><button id="resetBtn">처음부터</button></div>
+    <div id="files" class="small"></div>
+    <div id="log" class="log"></div>
+  </section>
+
+  <section id="s2" class="hidden">
+    <h2>2. 확인하기</h2>
+    <div id="summary" class="small"></div>
+    <div id="warnings"></div>
+    <div class="group-title">사건 인물 명단 <span>— 문서 머리의 당사자 줄에서 뽑은 이름. 체크한 이름은 모든 파일에서 가립니다</span></div>
+    <div id="roster" class="roster"></div>
+    <div id="groups"></div>
+  </section>
+
+  <section id="s3" class="hidden">
+    <h2>3. 내보내기</h2>
+    <label><input id="confirm" type="checkbox"> 확인 목록을 모두 봤습니다 (확인할 후보·가능성 낮음 포함)</label>
+    <div class="row"><input id="copyTo" type="text" placeholder="(선택) 결과를 복사할 폴더 경로"><button id="exportBtn" class="primary" disabled>가리고 내보내기</button></div>
+    <div id="result"></div>
+  </section>
+</main>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = (id) => document.getElementById(id);
+const api = async (path, body, raw) => {
+  const opt = { method: body === undefined ? "GET" : "POST", headers: { "X-Token": TOKEN } };
+  if (raw) { opt.body = raw.data; opt.headers["X-Filename"] = encodeURIComponent(raw.name); }
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, opt);
+  return r.json();
+};
+let uploaded = [];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function addFiles(list) {
+  for (const f of list) {
+    const res = await api("/api/upload", null, { name: f.name, data: await f.arrayBuffer() });
+    if (res.ok) uploaded.push(res.name); else alert(res.error);
+  }
+  $("files").textContent = uploaded.length ? "올린 파일: " + uploaded.join(", ") : "";
+  $("scanBtn").disabled = !uploaded.length && !$("path").value.trim();
+}
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = (e) => addFiles(e.target.files);
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); };
+$("path").oninput = () => { $("scanBtn").disabled = !uploaded.length && !$("path").value.trim(); };
+
+$("resetBtn").onclick = async () => {
+  await api("/api/reset", {}); uploaded = [];
+  ["files", "log", "result"].forEach((id) => ($(id).innerHTML = ""));
+  ["s2", "s3"].forEach((id) => $(id).classList.add("hidden"));
+  $("scanBtn").disabled = true;
+};
+
+$("scanBtn").onclick = async () => {
+  $("scanBtn").disabled = true; $("result").innerHTML = "";
+  const p = $("path").value.trim();
+  const res = await api("/api/scan", p ? { paths: [p] } : {});
+  if (res.error) { alert(res.error); $("scanBtn").disabled = false; return; }
+  const timer = setInterval(async () => {
+    const st = await api("/api/status");
+    $("log").textContent = st.log.join("\n") + (st.error ? "\n오류: " + st.error : "");
+    if (!st.busy) { clearInterval(timer); $("scanBtn").disabled = false; if (st.has_session && !st.error) render(); }
+  }, 700);
+};
+
+const GROUPS = [
+  ["mask", "가릴 것", "미리 체크됨 — 아니면 체크를 푸세요"],
+  ["review", "확인할 후보", "Qwen이 판단하지 못했거나 애매함 — 이름이면 체크하세요"],
+  ["low", "가능성 낮음", "이름 꼴이지만 낱말일 가능성이 큼 — 놓침이 없는지 훑어보세요"],
+];
+
+async function render() {
+  const s = await api("/api/session");
+  $("s2").classList.remove("hidden"); $("s3").classList.remove("hidden");
+  const ocr = s.pages.filter((p) => p.source === "ocr").length;
+  $("summary").textContent = `파일 ${Object.keys(s.files).length}개 · ${s.pages.length}쪽 (글자 인식 ${ocr}쪽) · 판단: ${s.judge === "none" ? "규칙만" : "규칙 + Qwen"} · ${s.seconds.total}초`;
+  $("warnings").innerHTML = s.warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("");
+  const byId = Object.fromEntries(s.items.map((it) => [it.id, it]));
+  $("roster").innerHTML = s.roster.length ? s.roster.map((id) => {
+    const it = byId[id];
+    return `<label><input type="checkbox" data-id="${id}" ${it.checked ? "checked" : ""}> ${esc(it.text)} <span class="role">${esc(it.role)}</span> → <span class="disp">${esc(it.display)}</span></label>`;
+  }).join("") : '<span class="small">당사자 줄에서 찾은 이름이 없습니다</span>';
+  $("groups").innerHTML = GROUPS.map(([g, title, help]) => {
+    const rows = s.items.filter((it) => it.group === g);
+    if (!rows.length) return "";
+    return `<div class="group-title">${title} ${rows.length}개 <span>— ${help}</span></div><table><tr><th></th><th>종류</th><th>찾은 글자</th><th>바뀔 표시</th><th>곳</th><th>근거</th><th>나온 문장</th><th></th></tr>` +
+      rows.map((it) => `<tr><td><input type="checkbox" data-id="${it.id}" ${it.checked ? "checked" : ""}></td><td>${s.kind_label[it.kind]}</td><td>${esc(it.text)}</td><td class="disp">${esc(it.display)}</td><td>${it.count}</td><td class="why">${esc(it.reasons.join(" · "))}</td><td class="ctx">${it.contexts.map((c) => esc(c).replace("⟦", "<b>").replace("⟧", "</b>")).join("<br>")}</td><td>${it.kind === "name" ? `<button class="small" data-ex="${it.id}">늘 제외</button>` : ""}</td></tr>`).join("") + "</table>";
+  }).join("");
+  document.querySelectorAll("input[data-id]").forEach((cb) => (cb.onchange = async () => {
+    await api("/api/toggle", { id: cb.dataset.id, checked: cb.checked });
+    document.querySelectorAll(`input[data-id="${cb.dataset.id}"]`).forEach((x) => (x.checked = cb.checked));
+  }));
+  document.querySelectorAll("button[data-ex]").forEach((b) => (b.onclick = async () => {
+    if (confirm("이 낱말을 앞으로 늘 이름에서 뺄까요? (예외 목록 파일에 저장)")) { await api("/api/exclude", { id: b.dataset.ex }); render(); }
+  }));
+  $("confirm").checked = false; $("exportBtn").disabled = true;
+}
+$("confirm").onchange = () => ($("exportBtn").disabled = !$("confirm").checked);
+
+async function doExport(force) {
+  $("exportBtn").disabled = true;
+  const r = await api("/api/export", { force, copy_to: $("copyTo").value.trim() || null });
+  $("exportBtn").disabled = !$("confirm").checked;
+  if (r.error) { $("result").innerHTML = `<p class="bad">${esc(r.error)}</p>`; return; }
+  let h = "";
+  if (r.reason) h += `<p class="bad">막힘: ${esc(r.reason)}</p>`;
+  h += "<table><tr><th>파일</th><th>결과</th><th>가린 곳</th><th>다시 읽기 점검</th></tr>" + r.files.map((f) =>
+    `<tr><td>${esc(f.file)}</td><td>${f.status === "ok" ? '<span class="ok">완료</span>' : f.status === "blocked" ? '<span class="bad">막힘 (파일 지움)</span>' : '<span class="bad">새는 곳 있음 (그대로 남김)</span>'}${f.name ? ` · <a href="/api/download?t=${TOKEN}&name=${encodeURIComponent(f.name)}">받기</a>` : ""}</td><td>${f.masked}</td><td>${f.leaks.length ? f.leaks.map((l) => `${l.page}쪽 ${esc(l.how)}: ${esc(l.kind)} ${esc(l.what)}`).join("<br>") : '<span class="ok">새는 글자 0</span>'}</td></tr>`).join("") + "</table>";
+  if (r.copied_to) h += `<p class="small">복사함: ${esc(r.copied_to)}</p>`;
+  if (r.blocked && !force) h += `<div class="row"><button class="danger" id="forceBtn">위험을 알고 그대로 내보내기</button><span class="small">남은 곳을 직접 확인한 경우에만</span></div>`;
+  $("result").innerHTML = h;
+  if ($("forceBtn")) $("forceBtn").onclick = () => { if (confirm("새는 곳이 남은 파일을 그대로 내보냅니다. 계속할까요?")) doExport(true); };
+}
+$("exportBtn").onclick = () => doExport(false);
+</script>
+</body>
+</html>
