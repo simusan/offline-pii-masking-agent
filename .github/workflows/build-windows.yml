@@ -17,7 +17,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-      - name: 시험 (Tesseract 없는 시험은 건너뜀)
+      - name: Tesseract + 한국어 데이터 설치
+        run: |
+          choco install tesseract -y --no-progress
+          Invoke-WebRequest https://github.com/tesseract-ocr/tessdata/raw/main/kor.traineddata -OutFile "C:\Program Files\Tesseract-OCR\tessdata\kor.traineddata"
+      - name: 시험
         run: python -m pytest -q
       - name: exe 만들기
         run: pyinstaller masker.spec --noconfirm
