@@ -1,0 +1,73 @@
+{
+  "11_답변서.pdf": {
+    "kind": "text",
+    "mask": [
+      {
+        "type": "name",
+        "text": "윤서진"
+      },
+      {
+        "type": "name",
+        "text": "권태오"
+      },
+      {
+        "type": "name",
+        "text": "남궁하린"
+      },
+      {
+        "type": "name",
+        "text": "도지안"
+      },
+      {
+        "type": "name",
+        "text": "석민재"
+      },
+      {
+        "type": "address",
+        "text": "부산광역시 바다구 물결로 301"
+      },
+      {
+        "type": "account",
+        "text": "000-000-000000"
+      }
+    ],
+    "keep": [
+      "송금내역",
+      "사업자금",
+      "대여금"
+    ]
+  },
+  "12_진술서_스캔.pdf": {
+    "kind": "scan",
+    "mask": [
+      {
+        "type": "name",
+        "text": "방유나"
+      },
+      {
+        "type": "rrn",
+        "text": "680417-1000003"
+      },
+      {
+        "type": "address",
+        "text": "대전광역시 들녘구 산들로 8"
+      },
+      {
+        "type": "phone",
+        "text": "010-0000-7711"
+      },
+      {
+        "type": "car",
+        "text": "12가3456"
+      },
+      {
+        "type": "name",
+        "text": "편"
+      }
+    ],
+    "keep": [
+      "승용차",
+      "진술인"
+    ]
+  }
+}
